@@ -1,5 +1,11 @@
 <?php require __DIR__.'/includes/bootstrap.php'; require __DIR__.'/includes/learning.php'; require __DIR__.'/includes/app_top.php';
 $u=require_login();$uid=(int)$u['id'];$pdo=db();
+$projects = $pdo->query("
+    SELECT fp.id, fp.title, fp.description, lp.name AS path_name, lp.slug
+    FROM final_projects fp
+    JOIN learning_paths lp ON lp.id = fp.path_id
+    ORDER BY lp.sort_order
+")->fetchAll();
 $ap=$pdo->prepare('SELECT lp.name,lp.slug FROM users u JOIN learning_paths lp ON lp.id=u.active_path_id WHERE u.id=?');$ap->execute([$uid]);$act=$ap->fetch();if(!$act)redirect('choose-path.php');
 $D=0;$T=0;$LD=0;$cur=null;
 foreach(path_tree($uid,$act['slug']) as $m){[$x,$y]=tree_counts($m);$D+=$x;$T+=$y;
@@ -33,4 +39,61 @@ app_head('Dashboard','dash');?>
  $tr=path_tree($uid,$slug);$d=0;$t=0;foreach($tr as $m){[$x,$y]=tree_counts($m);$d+=$x;$t+=$y;}?>
 <div class="col-md-6"><a class="card-k hover p-4 d-block text-decoration-none text-reset h-100" href="path.php?p=<?=$slug?>"><div class="d-flex align-items-center gap-3 mb-3"><div class="ico-box"><i class="bi <?=$p[1]?>"></i></div><div><b class="fs-5"><?=$p[0]?></b><div class="small text-muted"><?=$p[2]?></div></div></div>
 <div class="progress" style="height:8px"><div class="progress-bar bg-success" style="width:<?=$t?round($d/$t*100):0?>%"></div></div><small class="text-muted"><?=$d?> dari <?=$t?> step selesai</small></a></div><?php endforeach;?></div>
+<div class="mt-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="fw-bold mb-1">Projects 🚀</h2>
+            <p class="text-muted mb-0">
+                Terapkan ilmu yang sudah kamu pelajari melalui proyek nyata.
+            </p>
+        </div>
+        <a href="projects.php" class="btn btn-outline-k">
+            Lihat Semua Projects
+        </a>
+    </div>
+
+    <div class="row g-3">
+        <?php foreach($projects as $pr): ?>
+        <div class="col-md-6">
+            <a href="project_detail.php?id=<?=(int)$pr['id']?>"
+               class="card-k hover p-4 d-block text-decoration-none text-reset h-100">
+
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="ico-box">
+                        <i class="bi bi-code-slash"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted">
+                            <?=e($pr['path_name'])?>
+                        </small>
+                        <h5 class="fw-bold mb-0">
+                            <?=e($pr['title'])?>
+                        </h5>
+                    </div>
+                </div>
+
+                <p class="text-muted mb-3">
+                    <?=e($pr['description'])?>
+                </p>
+
+                <span class="btn btn-k">
+                    <i class="bi bi-arrow-right-circle"></i>
+                    Kerjakan Project
+                </span>
+
+            </a>
+        </div>
+        <?php endforeach; ?>
+
+        <?php if(!$projects): ?>
+        <div class="col-12">
+            <div class="card-k p-4 text-center">
+                <p class="text-muted mb-0">
+                    Belum ada project yang tersedia.
+                </p>
+            </div>
+        </div>
+        <?php endif; ?>
+    </div>
+</div>
 <?php app_foot();
